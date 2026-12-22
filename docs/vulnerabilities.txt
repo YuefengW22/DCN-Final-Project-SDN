@@ -1,0 +1,28 @@
+Assignment 8 implementation vulnerabilities
+============================================
+
+Part 3: spoofed host identity can redirect forwarding
+------------------------------------------------------
+ShortestPathSwitching trusts Floodlight's device manager to associate an IPv4
+address and MAC address with a switch attachment. The controller does not
+authenticate hosts or validate ARP claims. A host able to spoof a peer's
+identity may poison learned device state; the controller can then install a
+route toward the attacker's attachment for that destination MAC.
+
+Mitigation: enforce static IP/MAC bindings or port security at the edge,
+validate ARP/ND observations against an authorized inventory, and remove or
+quarantine conflicting device records before recomputing routes.
+
+Part 4: untrusted connection fields can consume controller and backend state
+----------------------------------------------------------------------------
+The controller accepts TCP PacketIns for configured virtual IPs and allocates
+flow rules after a SYN. There is no per-client admission limit, SYN rate limit,
+backend health check, or authentication. A client can generate many distinct
+source-port tuples to consume controller CPU, switch flow-table capacity, and
+backend connection state. A spoofed or stale learned backend address can also
+send responses that appear to originate from the virtual service.
+
+Mitigation: rate-limit new connections, cap active flows per client and per
+virtual IP, validate source addresses at the edge, check backend health, and
+remove state when the connection ends. These protections are not part of the
+assignment implementation.
